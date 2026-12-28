@@ -33,11 +33,11 @@ function view(name) {
 }
 
 // ancho para el que se dibuja: el de la pantalla si es pequeña, 0 = hojas A4
-const sheetWidth = () => small.matches ? innerWidth - 20 : 0;
+const sheetWidth = () => small.matches ? innerWidth : 0;
 let drawnWidth = 0;
 const drawSheet = () => {
   drawnWidth = sheetWidth();
-  $('sheet').innerHTML = tune ? toSvgs(tune, { width: drawnWidth, height: innerHeight - 175, hand: $('hand').checked }).join('')
+  $('sheet').innerHTML = tune ? toSvgs(tune, { width: drawnWidth, height: innerHeight - 150, hand: $('hand').checked }).join('')
     : '<p class="empty">Your chart will appear here.</p>';
 };
 
