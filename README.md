@@ -19,6 +19,8 @@ Em7 A7 Dm7 G7
 Dm7 G7 Cmaj7 %
 ```
 
+![Rendered chart: section A with first and second endings](docs/endings.png)
+
 An extra ending (`x2` with `= 3.`) is drawn but not played. A plain `=` line ends the last ending without starting a named section. D.C./D.S. jumps are not supported: they are ignored when importing.
 
 ## Song library
