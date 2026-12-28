@@ -1,0 +1,24 @@
+tune="Baka mitai"
+artist="Yago"
+bpm=74
+key="Bb"
+sig=4/4
+
+
+= A
+Ebmaj7 Dm7 Cm7 Dsus4_D7
+Gm7 Dm7 Cm7_F Bb
+Cm7_F Dm_Gm7 Cm_D7 Gm7
+Ebmaj7 Dm7_Gm7 Cm7_D7 Gm7
+Ebmaj7 Cm7_G7 Cm7 Dsus4_D7
+
+= B
+Cmaj7_D7 Bm7_Em F#m7b5_B7 Em_nan_Dm7_G7
+C#m7b5_Cmaj7 Bm7_Em Am D7
+G
+
+= A2
+Ebmaj7 Dm7 Cm7 Dsus4_D7
+G
+
+

@@ -1,0 +1,14 @@
+tune="Autumn Leaves"
+artist="Kosma Joseph"
+key=Em
+sig=4/4
+
+= A x2
+Am7 D7 Gmaj7 Cmaj7
+F#m7b5 B7 Em7 %
+= B
+B7 % Em7 %
+Am7 D7 Gmaj7 %
+= C
+F#m7b5 B7 Em7 Em7
+F#m7b5 B7 Em7 E7

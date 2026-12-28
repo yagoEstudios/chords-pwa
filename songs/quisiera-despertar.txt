@@ -1,0 +1,18 @@
+tune="Quisiera despertar"
+artist="El principe"
+key="B"
+sig="4/4"
+bpm=130
+
+= A
+Bmaj7 F#/A# A#m11_D#(b9) G#m7_A#dim7
+Bmaj7_F#/A# A#dim7_G#7 C#m9 F#13
+= A->B
+Bmaj7 F#/A# A#m11_D#(b9) G#m7_A#dim7
+Bmaj7_F#/A# A#dim7_G#7 C#m9 D#alt
+= B
+A(b9) G#m11 C#9 F#maj7
+B9 Emaj9 D#(#9) C#m9_F#13
+
+= Intro A A B B B B
+

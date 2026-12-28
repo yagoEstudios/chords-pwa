@@ -1,0 +1,17 @@
+tune="Nunca Vas A Comprender"
+artist="Payés Rita"
+key="Db"
+sig="4/4"
+
+= A
+Gbmaj7 Cb9 Dbmaj7 Bb7
+Ebm7 A7_Ab7 Dbmaj9 Bb7
+= A
+Gbmaj7 Cb9 Dbmaj7 Bb7
+Ebm7 A7_Ab7 Dbmaj9 Abm7_Db7
+= B
+Gbmaj7 Gbm6 Fm7 Bb7
+Ebm7 A7_Ab7 Db69 Bb7b13
+= A
+Gbmaj7 Cb9 Dbmaj7 Bb7
+Ebm7 A7_Ab7 Dbmaj9 Dbmaj7_Db7

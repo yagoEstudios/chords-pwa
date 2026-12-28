@@ -1,0 +1,9 @@
+tune="I Fall In Love Too Easily"
+artist="Jule Styne"
+key=Eb
+sig=4/4
+
+Fm7_Bb7 Ebmaj7_Abmaj7 Dm7b5_G7#9 Cm_A7b5
+Dm7b5_G7#9 Cm7_Cm7/Bb Am7b5_D7b9 Dm7b5_G7b9
+Am7b5_D7#9b5 G7b9 Gm7b5_C7b9 Fm7_C7b9
+Fm7_Abm7_Db7 G7#9b5_C7b9 Fm7_Bb7 Eb6_C7b9
