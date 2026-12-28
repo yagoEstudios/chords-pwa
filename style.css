@@ -1,4 +1,5 @@
-@font-face { font-family: Londrina; src: url(fonts/londrina.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Londrina; src: url(fonts/londrina.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Londrina; src: url(fonts/londrina-light.woff2) format("woff2"); font-weight: 300; font-display: swap; }
 @font-face { font-family: Alegreya; src: url(fonts/alegreya.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: Courier Prime; src: url(fonts/courier.woff2) format("woff2"); font-display: swap; }
 
@@ -93,7 +94,7 @@ h1 { margin: 0; font: 400 3.4rem/.9 var(--display); letter-spacing: .01em; }
 label { font-size: 1rem; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .fields > div { flex: 1 1 7rem; display: grid; gap: .3rem; }
-.downloads > * { flex: 1; }
+.downloads > button { flex: 1; }
 input:not([type]), textarea, select, button, .btn {
   font: inherit;
   font-size: 1rem;              /* 16px: evita el zoom de iOS */
@@ -159,8 +160,40 @@ footer::before {                /* avance de la canción */
   border: 2px solid var(--line);
   cursor: pointer;
 }
+.toggle { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.toggle svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.2; }
 .toggle:has(:checked) { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .toggle:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.knob {                          /* solo con el metrónomo puesto */
+  display: none;
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--pop) calc(var(--v) * 270deg), var(--line) 0 270deg, transparent 0);
+  cursor: ns-resize;
+  touch-action: none;
+}
+footer:has(#click:checked) .knob { display: block; }
+.knob::before {                  /* el botón, recortado como el resto */
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: var(--surface);
+  clip-path: polygon(30% 3%, 72% 0, 98% 29%, 100% 70%, 71% 98%, 27% 100%, 0 72%, 3% 28%);
+}
+.knob::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 2px);
+  top: 9px;
+  width: 4px;
+  height: calc(50% - 9px);
+  background: var(--text);
+  transform-origin: 50% 100%;
+  transform: rotate(calc(-135deg + var(--v) * 270deg));
+}
 #pos { margin-left: auto; color: var(--text); font: 400 1.4rem/1 var(--display); white-space: nowrap; }
 .empty { margin: 3rem 1rem; text-align: center; color: var(--muted); }
 #tabs { display: none; }
@@ -189,6 +222,18 @@ h2 { margin: 0; font: 400 2.2rem/1 var(--display); color: var(--primary); }
   }
   #tabs button { flex: 1; border: 0; padding: .7rem .5rem .9rem; background: none; color: var(--muted); font-size: 1.4rem; }
   #tabs [aria-pressed=true] { background: var(--primary); color: var(--on-primary); clip-path: polygon(0 0, 100% 0, 97% 88%, 52% 100%, 3% 91%); }
+  #theme {                       /* solo una muestra de los dos colores del tema */
+    flex: none;
+    align-self: center;
+    width: 2.75rem;
+    min-width: 0;
+    height: 2.75rem;
+    padding: 0;
+    border: .6rem solid var(--surface2);
+    background: linear-gradient(135deg, var(--primary) 50%, var(--pop) 0);
+    color: transparent;
+  }
+  #theme option { color: var(--text); }
   main { display: flex; flex-direction: column; }
   [data-view=sheet] .edit, [data-view=edit] #sheet { display: none; }
   .edit { flex: 1; padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); }
@@ -202,12 +247,20 @@ h2 { margin: 0; font: 400 2.2rem/1 var(--display); color: var(--primary); }
   footer { gap: .6rem; padding: .7rem max(1rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   #play { flex: none; width: 3.5rem; min-width: 0; height: 3.5rem; padding: 0; border: 0; clip-path: polygon(4% 9%, 95% 0, 100% 90%, 47% 100%, 0 94%); }
   #play svg { width: 1.75rem; height: 1.75rem; }
-  #play span { position: absolute; opacity: 0; width: 1px; overflow: hidden; }
+  #play span, footer .toggle span { position: absolute; opacity: 0; width: 1px; overflow: hidden; }
+  footer .toggle { padding: .6rem; }
+  footer:has(#click:checked) #pos { display: none; }     /* el knob ocupa su sitio; queda la barra de avance */
   #pos { min-width: 3.4rem; font-size: 1.3rem; text-align: right; }
 }
 @media (max-height: 30rem) {     /* tumbado: todo el alto posible para la partitura */
   #tabs button { padding-block: .2rem .4rem; font-size: 1.15rem; }
+  #theme { height: 2rem; border-block-width: .25rem; }
   footer { padding-block: .3rem max(.3rem, env(safe-area-inset-bottom)); }
   #play { width: 2.75rem; height: 2.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { footer::before { transition: none; } }
+
+@media (max-width: 22rem) {
+  footer { gap: .35rem; }
+  footer select { padding-left: .5rem; padding-right: 1.4rem; background-position: right .4rem center; }
+}

@@ -1,10 +1,23 @@
 // Dibujo de la partitura. drawTune() pinta sobre un lienzo abstracto con dos salidas
 // (PDF y SVG), así que la vista previa y el PDF son siempre iguales.
 // Coordenadas de PDF: puntos, origen abajo a la izquierda.
-import { GLYPHS, WIDTHS } from './data.js';
+import { GLYPHS, WIDTHS, HAND_FONT } from './data.js';
 import { HOLD, MEASURES_PER_ROW } from './core.js';
 
 const PAGE_W = 595.2756, PAGE_H = 841.8898, mm = 72 / 25.4;
+
+/** Hoja A4: el PDF y la vista previa en pantallas grandes. */
+const PAPER = { w: PAGE_W, h: PAGE_H, font: 'Helvetica-Bold', left: 18 * mm, right: 18 * mm, top: 18 * mm,
+  cellH: 19 * mm, gap: 5.5 * mm, tallGap: 11 * mm, size: 30, degSize: 30, ext: 17, cap: 0.7, pad: 2 * mm,
+  title: 20, info: 11, key: 12, sig: 24, infoY: 6 * mm, keyY: 7.5 * mm, head: 18 * mm };
+/** La misma hoja con la letra recortada. */
+const HAND_PAPER = { ...PAPER, hand: true, font: 'Londrina', size: 39, degSize: 31, ext: 23, cap: 0.72,
+  title: 27, info: 14, key: 15 };
+/** Móvil: una tira continua a lo ancho de la pantalla (1 unidad = 1 px), letra alta y estrecha. */
+const phone = (w, screen) => ({ w, screen, h: 0, strip: true, hand: true, font: 'Londrina', left: 21, right: 7, top: 30,
+  cellH: 46, gap: 15, tallGap: 30, size: 43, degSize: 31, ext: 25, cap: 0.7, pad: 4,
+  title: 27, info: 15, key: 16, sig: 24, infoY: 20, keyY: 20, head: 52 });
+let G = PAPER;                   // medidas en uso; las fija drawTune
 const BLACK = [0, 0, 0];
 const num = v => String(+v.toFixed(3));
 
@@ -15,13 +28,14 @@ const winAnsi = s => [...s].map(ch => {
   return i >= 0 ? 128 + i : (c >= 32 && c < 127) || (c >= 160 && c < 256) ? c : 63;
 });
 const textWidth = (s, size, bold = true) =>
-  winAnsi(s).reduce((w, b) => w + WIDTHS[bold ? 'Helvetica-Bold' : 'Helvetica'][b], 0) * size / 1000;
+  winAnsi(s).reduce((w, b) => w + WIDTHS[bold || G.hand ? G.font : 'Helvetica'][b], 0) * size / 1000;
 
 // ---------- lienzos ----------
 class Canvas {
   constructor() { this.pages = []; this.newPage(); }
   newPage() { this.fill = this.stroke = BLACK; this.lw = 1; this.out = []; this.pages.push(this.out); }
   bar() {}
+  squeeze(x, k, draw) { draw(); }
   line(x1, y1, x2, y2) { this.path([['M', x1, y1], ['L', x2, y2]], true); }
   rect(x, y, w, h) {
     this.path([['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']], true);
@@ -54,15 +68,27 @@ class PdfCanvas extends Canvas {
     const hex = winAnsi(s).map(b => b.toString(16).padStart(2, '0')).join('');
     this.out.push(`${this.fill.join(' ')} rg BT /${bold ? 'F1' : 'F2'} ${num(size)} Tf ${num(x)} ${num(y)} Td <${hex}> Tj ET`);
   }
-  bytes() {
+  squeeze(x, k, draw) {
+    this.out.push(`q ${num(k)} 0 0 1 ${num(x * (1 - k))} 0 cm`);
+    draw();
+    this.out.push('Q');
+  }
+  /** fontFile: contenido de fonts/hand-pdf.z si se usa la letra recortada. */
+  bytes(fontFile) {
     const font = n => `<</Type/Font/Subtype/Type1/BaseFont/${n}/Encoding/WinAnsiEncoding>>`;
     const objs = ['<</Type/Catalog/Pages 2 0 R>>',
       `<</Type/Pages/Count ${this.pages.length}/Kids[${this.pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}]>>`,
       font('Helvetica-Bold'), font('Helvetica')];
+    if (fontFile) {
+      const f = HAND_FONT, id = 5 + 2 * this.pages.length;
+      objs[2] = objs[3] = `<</Type/Font/Subtype/TrueType/BaseFont/ChordsHand/Encoding/WinAnsiEncoding/FirstChar 0/LastChar 255/Widths[${WIDTHS.Londrina.join(' ')}]/FontDescriptor ${id} 0 R>>`;
+      objs[id - 1] = `<</Type/FontDescriptor/FontName/ChordsHand/Flags 32/FontBBox[${f.bbox.join(' ')}]/ItalicAngle 0/Ascent ${f.ascent}/Descent ${f.descent}/CapHeight ${f.cap}/StemV 60/FontFile2 ${id + 1} 0 R>>`;
+      objs[id] = `<</Length ${fontFile.length}/Length1 ${f.length}/Filter/FlateDecode>>\nstream\n${Array.from(fontFile, b => String.fromCharCode(b)).join('')}\nendstream`;
+    }
     this.pages.forEach((p, i) => {
       const body = p.join('\n');
-      objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(PAGE_W)} ${num(PAGE_H)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + 2 * i} 0 R>>`,
-        `<</Length ${body.length}>>\nstream\n${body}\nendstream`);
+      objs[4 + 2 * i] = `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(PAGE_W)} ${num(PAGE_H)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + 2 * i} 0 R>>`;
+      objs[5 + 2 * i] = `<</Length ${body.length}>>\nstream\n${body}\nendstream`;
     });
     let pdf = '%PDF-1.4\n';
     const offsets = objs.map((o, i) => {
@@ -72,7 +98,7 @@ class PdfCanvas extends Canvas {
     });
     pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.join('')}` +
       `trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${pdf.length}\n%%EOF\n`;
-    return new TextEncoder().encode(pdf);              // todo el contenido es ASCII
+    return Uint8Array.from(pdf, c => c.charCodeAt(0));   // un carácter = un byte
   }
 }
 
@@ -81,11 +107,11 @@ const escapeXml = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 class SvgCanvas extends Canvas {
   bar(i, x, y, w, h) {
-    this.out.bottom = PAGE_H - y;
-    this.out.push(`<rect class="bar" data-i="${i}" x="${num(x)}" y="${num(PAGE_H - y - h)}" width="${num(w)}" height="${num(h)}"/>`);
+    this.out.bottom = G.h - y;
+    this.out.push(`<rect class="bar" data-i="${i}" x="${num(x)}" y="${num(G.h - y - h)}" width="${num(w)}" height="${num(h)}"/>`);
   }
   path(ops, stroke) {
-    const d = ops.map(([op, ...v]) => op + v.map((n, i) => num(i % 2 ? PAGE_H - n : n)).join(' ')).join('');
+    const d = ops.map(([op, ...v]) => op + v.map((n, i) => num(i % 2 ? G.h - n : n)).join(' ')).join('');
     this.out.push(`<path d="${d}" ${stroke
       ? `fill="none" stroke="${rgb(this.stroke)}" stroke-width="${num(this.lw)}"`
       : `fill="${rgb(this.fill)}" fill-rule="evenodd"`}/>`);
@@ -93,12 +119,16 @@ class SvgCanvas extends Canvas {
   text(x, y, s, size, bold = true) {
     if (!s) return;
     // textLength: mismo ancho que en el PDF aunque el dispositivo no tenga Helvetica
-    this.out.push(`<text x="${num(x)}" y="${num(PAGE_H - y)}" font-size="${num(size)}" font-weight="${bold ? 700 : 400}" fill="${rgb(this.fill)}" textLength="${num(textWidth(s, size, bold))}" lengthAdjust="spacingAndGlyphs">${escapeXml(s)}</text>`);
+    this.out.push(`<text x="${num(x)}" y="${num(G.h - y)}" font-size="${num(size)}" font-weight="${G.hand ? 300 : bold ? 700 : 400}" fill="${rgb(this.fill)}" textLength="${num(textWidth(s, size, bold))}" lengthAdjust="spacingAndGlyphs">${escapeXml(s)}</text>`);
   }
-  /** crop: sin los márgenes ni el blanco de abajo, para pantallas pequeñas. */
-  svgs(crop) {
-    const box = p => crop ? `28 24 ${num(PAGE_W - 52)} ${num(p.bottom + 4)}` : `0 0 ${num(PAGE_W)} ${num(PAGE_H)}`;
-    return this.pages.map(p => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box(p)}" font-family="Helvetica, Arial, sans-serif">${p.join('')}</svg>`);
+  /** Estrecha lo que pinte draw() sin perder altura. */
+  squeeze(x, k, draw) {
+    this.out.push(`<g transform="translate(${num(x)}) scale(${num(k)} 1) translate(${num(-x)})">`);
+    draw();
+    this.out.push('</g>');
+  }
+  svgs() {
+    return this.pages.map(p => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(G.w)} ${num(G.strip ? p.bottom + 14 : G.h)}" font-family="${G.hand ? 'Londrina, ' : ''}Helvetica, Arial, sans-serif">${p.join('')}</svg>`);
   }
 }
 
@@ -277,65 +307,81 @@ function layout(measures) {
   return rows;
 }
 
-function drawTune(c, tune) {
-  const margin = 18 * mm, cellW = (PAGE_W - 2 * margin) / MEASURES_PER_ROW;
-  const cellH = 19 * mm, rowGap = 11 * mm;
-  const centered = (x, y, s, size) => c.text(x - textWidth(s, size) / 2, y, s, size);
-  let y = PAGE_H - margin;
+/** Signo de repetir compás (% o %%), centrado. */
+function drawRepeatSign(c, cx, cy, double) {
+  c.stroke = c.fill = BLACK; c.lw = 3.2;
+  for (const dx of double ? [-4, 4] : [0]) c.line(cx + dx - 8, cy - 9, cx + dx + 8, cy + 9);
+  const d = double ? 13 : 8;
+  c.ellipse(cx - d, cy + 5, 2.4, 2.4);
+  c.ellipse(cx + d, cy - 5, 2.4, 2.4);
+}
 
-  centered(PAGE_W / 2, y, tune.title || 'Untitled', 20);
-  if (tune.bpm) c.text(margin, y - 6 * mm, `${tune.bpm} BPM`, 11);
+function drawTune(c, tune) {
+  const margin = G.left, cellW = (G.w - G.left - G.right) / MEASURES_PER_ROW;
+  let { cellH, gap: rowGap } = G;
+  const centered = (x, y, s, size) => c.text(x - textWidth(s, size) / 2, y, s, size);
+  let y = G.h - G.top;
+
+  const title = tune.title || 'Untitled';
+  centered(G.w / 2, y, title, Math.min(G.title, G.title * (G.w - 12) / textWidth(title, G.title)));
+  if (tune.bpm) c.text(margin, y - G.infoY, `${tune.bpm} BPM`, G.info);
   if (tune.composer)
-    c.text(PAGE_W - margin - textWidth(tune.composer, 11), y - 6 * mm, tune.composer, 11);
+    c.text(G.w - G.right - textWidth(tune.composer, G.info), y - G.infoY, tune.composer, G.info);
   if (tune.key) {
-    const key = tune.key.replaceAll('-', 'm'), wl = textWidth('Key: ', 12);
-    const x = PAGE_W / 2 - (wl + textWidth(key, 12)) / 2;
-    c.text(x, y - 7.5 * mm, 'Key: ', 12);
+    const key = tune.key.replaceAll('-', 'm'), wl = textWidth('Key: ', G.key);
+    const x = G.w / 2 - (wl + textWidth(key, G.key)) / 2;
+    c.text(x, y - G.keyY, 'Key: ', G.key);
     c.fill = key.endsWith('m') ? BLUE : GREEN;
-    c.text(x + wl, y - 7.5 * mm, key, 12);
+    c.text(x + wl, y - G.keyY, key, G.key);
     c.fill = BLACK;
   }
-  y -= 18 * mm;
+  y -= G.head;
 
   const { measures, degrees } = tune;
   const sections = [...new Set(measures.map(m => m.section).filter(Boolean))];
   const colorOf = s => SECTION_COLORS[sections.indexOf(s) % SECTION_COLORS.length];
   const rows = layout(measures);
+  if (G.strip) {                                                 // canción corta: filas más altas, hasta llenar la pantalla
+    const n = rows.filter(r => r.first).length;
+    const spare = Math.min(26, Math.max(0, (G.screen - G.top - G.head - n * (cellH + G.tallGap)) / n));
+    cellH += spare * 0.4;
+    rowGap += spare * 0.6;
+  }
   let current = null, col = 0;
   measures.forEach((mz, i) => {
     if (mz.section) current = mz.section;
     col = rows[i].col;
     if (i && rows[i].first)
-      y -= cellH + (mz.section || mz.coda || mz.fermata || rows[i].tall ? rowGap : rowGap / 2);
-    if (y - cellH < margin) { c.newPage(); y = PAGE_H - margin; }
+      y -= cellH + (mz.section || mz.coda || mz.fermata || rows[i].tall ? G.tallGap + rowGap - G.gap : rowGap);
+    if (!G.strip && y - cellH < margin) { c.newPage(); y = G.h - G.top; }
     const x = margin + col * cellW, bot = y - cellH, mid = (y + bot) / 2;
     c.bar(i, x, bot, cellW, cellH);
 
     if (i === 0) {                                               // compás (4/4)
-      const xt = margin - 3.5 * mm, [n, d] = tune.sig.map(String);
-      centered(xt, mid + 4, n, 24);
-      centered(xt, mid - 21, d, 24);
-      const w = Math.max(textWidth(n, 24), textWidth(d, 24)) / 2;
+      const [n, d] = tune.sig.map(String), w = Math.max(textWidth(n, G.sig), textWidth(d, G.sig)) / 2;
+      const xt = G.strip ? margin / 2 - 1 : margin - 3.5 * mm;
+      centered(xt, mid + 4, n, G.sig);
+      centered(xt, mid - 21, d, G.sig);
       c.lw = 1; c.stroke = BLACK;
       c.line(xt - w, mid, xt + w, mid);
     }
     if (mz.section) {
-      const boxH = 4.6 * mm, by = y + 2 * mm;
-      const boxW = Math.max(boxH, textWidth(mz.section, 10) + 3.2 * mm);
+      const fs = G.strip ? 15 : 10, boxH = G.strip ? 18 : 4.6 * mm, by = y + 2 * mm;
+      const boxW = Math.max(boxH, textWidth(mz.section, fs) + 3.2 * mm);
       c.stroke = c.fill = colorOf(mz.section);
       c.lw = 1.2;
       c.rect(x, by, boxW, boxH);
-      centered(x + boxW / 2, by + boxH / 2 - 3.5, mz.section, 10);
+      centered(x + boxW / 2, by + boxH / 2 - fs * 0.35, mz.section, fs);
     }
 
     if (mz.ending) {                                             // casilla (1. / 2.)
-      const ey = y + (mz.section ? 7.6 : 4.5) * mm;              // por encima del cuadro de sección
+      const ey = y + (mz.section ? (G.strip ? 9 : 7.6) : G.strip ? 3 : 4.5) * mm;              // por encima del cuadro de sección
       let n = 1;
       while (measures[i + n] && !rows[i + n].first && !measures[i + n].ending && measures[i + n].section === null) n++;
       c.lw = 0.8; c.stroke = c.fill = BLACK;
       c.line(x, ey, x + n * cellW - 2, ey);
       c.line(x, ey, x, y);
-      c.text(x + 1.5 * mm, ey + 1.5, mz.ending, 8, false);
+      c.text(x + 1.5 * mm, ey + (G.strip ? 2.5 : 1.5), mz.ending, G.strip ? 15 : G.hand ? 11 : 8, false);
     }
 
     // la primera y la última barra de cada sección van en su color
@@ -344,22 +390,34 @@ function drawTune(c, tune) {
     drawBarline(c, x + cellW, y, bot, mz.end ? 'Z' : mz.right === '|' && ends ? 'S' : mz.right,
       false, ends && current ? colorOf(current) : BLACK);
     c.fill = BLACK;
-    if (mz.times > 1) c.text(x + cellW + 2, mid - 5, `x${mz.times}`, 14);
+    if (mz.times > 1) {
+      const n = `x${mz.times}`;
+      if (G.strip) c.text(x + cellW - textWidth(n, 17), y + 3, n, 17);
+      else c.text(x + cellW + 2, mid - 5, n, 14);
+    }
 
-    const pad = 2 * mm, avail = cellW - 2 * pad, n = mz.chords.length;
-    let size = 30, ext = 17;
+    const { pad } = G, n = mz.chords.length;
+    // los acordes van pegados a la barra: hay que esquivar los puntos de repetición
+    const from = G.hand && mz.left === '{' ? 6 : 0, to = G.hand && mz.right === '}' ? 5 : 0;
+    const avail = cellW - 2 * pad - from - to;
+    let size = degrees ? G.degSize : G.size, { ext } = G, squeeze = 1;
     let widths = mz.chords.map(ch => chordWidth(ch, size, ext, degrees));
     const sum = () => widths.reduce((a, b) => a + b, 0);
-    const needed = sum() + 3 * mm * (n - 1);
+    const needed = sum() + (G.hand ? 9 : 3 * mm) * (n - 1);
     if (needed > avail) {
       const k = avail / needed;
-      size *= k; ext *= k;
+      squeeze = G.hand ? Math.max(0.68, k) : 1;                 // primero estrecha; si no basta, encoge
+      size *= k / squeeze; ext *= k / squeeze;
       widths = widths.map(w => w * k);
     }
-    const gap = (avail - sum()) / n;
-    let xc = x + pad;
+    const gap = (avail - sum()) / n, base = mid - G.size * G.cap / 2;
+    let xc = x + pad + from;
     mz.chords.forEach((ch, j) => {
-      drawChord(c, xc, mid - 10.5, ch, size, ext, degrees);
+      const at = xc, draw = () => drawChord(c, at, base, ch, size, ext, degrees);
+      if (G.hand && (ch === '%' || ch === '%%'))
+        drawRepeatSign(c, n === 1 ? x + cellW / 2 : at + widths[j] / 2, mid, ch === '%%');
+      else if (squeeze < 1) c.squeeze(at, squeeze, draw);
+      else draw();
       xc += widths[j] + gap;
     });
 
@@ -369,5 +427,14 @@ function drawTune(c, tune) {
   return c;
 }
 
-export const toPdf = tune => drawTune(new PdfCanvas(), tune).bytes();
-export const toSvgs = (tune, crop = false) => drawTune(new SvgCanvas(), tune).svgs(crop);
+/** fontFile: contenido de fonts/hand-pdf.z para usar la letra recortada. */
+export function toPdf(tune, fontFile) {
+  G = fontFile ? HAND_PAPER : PAPER;
+  return drawTune(new PdfCanvas(), tune).bytes(fontFile);
+}
+
+/** width, height: hueco en px en una pantalla pequeña; sin ellos, hojas A4 como las del PDF. */
+export function toSvgs(tune, { width, height, hand } = {}) {
+  G = width ? phone(Math.min(640, Math.max(340, width)), height) : hand ? HAND_PAPER : PAPER;
+  return drawTune(new SvgCanvas(), tune).svgs();
+}

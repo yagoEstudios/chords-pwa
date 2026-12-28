@@ -41,4 +41,5 @@ Open http://localhost:8000 (opening `index.html` directly does not work: ES modu
 - `js/sounds.js`: synthesized instruments
 - `js/data.js`: hand-drawn symbols, font widths and chord table
 - `fonts/`: Londrina Solid, Alegreya Sans and Courier Prime (SIL Open Font License)
+  - `hand-pdf.z`: Londrina Light subset (renamed, deflated TrueType) embedded in the PDF when "Aa" (hand-cut letters) is on
 - `sw.js`: offline support (add new files to its list)

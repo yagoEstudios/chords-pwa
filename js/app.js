@@ -1,6 +1,6 @@
 import { parseTxt, injectField, perform, toMidi, outName, findIreal, parseIreal, parseMusicXml } from './core.js';
 import { toPdf, toSvgs, glyphSvg } from './draw.js';
-import { play, stop, isPlaying } from './player.js';
+import { play, stop, isPlaying, setClick } from './player.js';
 
 const $ = id => document.getElementById(id);
 const DEMO = `tune="Fujita"
@@ -29,11 +29,15 @@ function status(msg = '', kind = '') {
 /** En pantallas pequeñas se ve una cosa cada vez: 'sheet' o 'edit'. */
 function view(name) {
   document.body.dataset.view = name;
-  for (const b of $('tabs').querySelectorAll('[value]')) b.setAttribute('aria-pressed', b.value === name);
+  for (const b of $('tabs').querySelectorAll('button[value]')) b.setAttribute('aria-pressed', b.value === name);
 }
 
+// ancho para el que se dibuja: el de la pantalla si es pequeña, 0 = hojas A4
+const sheetWidth = () => small.matches ? innerWidth - 20 : 0;
+let drawnWidth = 0;
 const drawSheet = () => {
-  $('sheet').innerHTML = tune ? toSvgs(tune, small.matches).join('')
+  drawnWidth = sheetWidth();
+  $('sheet').innerHTML = tune ? toSvgs(tune, { width: drawnWidth, height: innerHeight - 175, hand: $('hand').checked }).join('')
     : '<p class="empty">Your chart will appear here.</p>';
 };
 
@@ -175,14 +179,25 @@ $('closeLibrary').addEventListener('click', () => $('library').close());
 $('library').addEventListener('click', e => { if (e.target === $('library')) $('library').close(); });
 $('clear').addEventListener('click', () => { setSongs([]); setText(''); $('text').focus(); });
 $('songs').addEventListener('change', e => { setText(songs[e.target.value].txt); view('sheet'); });
-$('tabs').addEventListener('click', e => { if (e.target.value) view(e.target.value); });
-small.addEventListener('change', () => { stop(); drawSheet(); });
+$('tabs').addEventListener('click', e => { if (e.target.matches('button[value]')) view(e.target.value); });
+addEventListener('resize', () => {                               // girar el móvil, no abrir el teclado
+  if (sheetWidth() !== drawnWidth) { stop(); drawSheet(); }
+});
 $('play').addEventListener('click', () => isPlaying() ? stop() : start());
 $('sheet').addEventListener('click', e => {
   const k = song?.order.indexOf(+(e.target.dataset.i ?? -1)) ?? -1;
   if (k >= 0) start(k);
 });
-$('pdf').addEventListener('click', () => download(toPdf(tune), outName(tune) + '.pdf', 'application/pdf'));
+$('pdf').addEventListener('click', async () => {
+  const song = tune;
+  let font;
+  if ($('hand').checked) try {
+    const r = await fetch('fonts/hand-pdf.z');
+    if (!r.ok) throw new Error(r.status);
+    font = new Uint8Array(await r.arrayBuffer());
+  } catch { status('Could not load the hand-cut letters: the PDF uses the standard ones.', 'warn'); }
+  download(toPdf(song, font), outName(song) + '.pdf', 'application/pdf');
+});
 $('midi').addEventListener('click', () => download(toMidi(tune), outName(tune, true) + '.mid', 'audio/midi'));
 $('txt').addEventListener('click', () =>
   download(source(), outName({ ...tune, degrees: false, transposed: false }) + '.txt', 'text/plain'));
@@ -197,6 +212,14 @@ function setTheme(name) {
   document.querySelector('meta[name=theme-color]').content =
     getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
 }
+// letra y colores van en la barra de abajo; en el móvil no caben: los colores suben junto a las
+// pestañas y la letra, que ahí solo cambia el PDF, se queda al lado de su botón
+function placeLooks() {
+  if (small.matches) { $('pdf').before($('letters')); $('tabs').append($('theme')); }
+  else $('player').append($('letters'), $('theme'));
+}
+placeLooks();
+small.addEventListener('change', placeLooks);
 $('theme').value = document.documentElement.dataset.theme;
 setTheme($('theme').value);
 $('theme').addEventListener('change', () => {
@@ -210,6 +233,38 @@ addEventListener('drop', e => {
   openFile(e.dataTransfer.files[0]);
 });
 
+for (const id of ['click', 'hand']) {
+  $(id).checked = store.get(id) === '1';
+  $(id).addEventListener('change', () => store.set(id, $(id).checked ? '1' : '0'));
+}
+
+// volumen del click: se arrastra arriba o abajo; doble click vuelve al normal
+const knob = $('clickVolume'), NORMAL = 0.65;
+let volume = NORMAL;
+function setVolume(v) {
+  volume = Math.min(1, Math.max(0, v));
+  knob.style.setProperty('--v', volume);
+  knob.setAttribute('aria-valuenow', Math.round(volume * 100));
+  setClick($('click').checked ? volume * volume * 0.8 : 0);      // la misma curva que looper_app
+  store.set('volume', volume);
+}
+setVolume(parseFloat(store.get('volume') ?? NORMAL) || 0);
+$('click').addEventListener('change', () => setVolume(volume));
+let grab = 0;                                                    // x - y del último punto del arrastre
+knob.addEventListener('pointerdown', e => { knob.setPointerCapture(e.pointerId); grab = e.clientX - e.clientY; });
+knob.addEventListener('pointermove', e => {
+  if (!knob.hasPointerCapture(e.pointerId)) return;
+  const at = e.clientX - e.clientY;
+  setVolume(volume + (at - grab) / 150);
+  grab = at;
+});
+knob.addEventListener('dblclick', () => setVolume(NORMAL));
+knob.addEventListener('wheel', e => { e.preventDefault(); setVolume(volume - Math.sign(e.deltaY) * 0.05); });
+knob.addEventListener('keydown', e => {
+  const step = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
+  if (step) { e.preventDefault(); setVolume(volume + step); }
+});
+$('hand').addEventListener('change', () => { stop(); drawSheet(); });
 $('logo').innerHTML = ['ii', 'V', 'I'].map(glyphSvg).join('');
 view('sheet');
 playButton(false);

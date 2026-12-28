@@ -36,14 +36,6 @@
       <div class="row fields">
         <div><label for="trans">Transpose to</label><input id="trans" placeholder="Gm, +3, deg…" autocapitalize="off" autocomplete="off"></div>
         <div><label for="bpm">BPM</label><input id="bpm" placeholder="120" inputmode="numeric" autocomplete="off"></div>
-        <div><label for="theme">Colors</label><select id="theme">
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-          <option value="ocean">Ocean</option>
-          <option value="forest">Forest</option>
-          <option value="wine">Wine</option>
-          <option value="sepia">Sepia</option>
-        </select></div>
       </div>
       <p id="status" class="status" role="status"></p>
       <div class="row downloads">
@@ -70,8 +62,19 @@
       <option value="organ">Organ</option>
       <option value="synth">Synth</option>
     </select>
-    <label class="toggle"><input type="checkbox" id="loop" class="sr">Loop</label>
+    <label class="toggle"><input type="checkbox" id="loop" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V7h13m-3-4 4 4-4 4M19 12v5H6m3 4-4-4 4-4"/></svg><span>Loop</span></label>
+    <label class="toggle"><input type="checkbox" id="click" class="sr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5zM7 15h10M12 15l6-10"/></svg><span>Metronome</span></label>
+    <div id="clickVolume" class="knob" role="slider" tabindex="0" aria-label="Metronome volume" aria-valuemin="0" aria-valuemax="100" title="Metronome volume: drag up or down, double click to reset"></div>
     <span id="pos"></span>
+    <label id="letters" class="toggle" title="Hand-cut letters"><input type="checkbox" id="hand" class="sr" aria-label="Hand-cut letters">Aa</label>
+    <select id="theme" aria-label="Colors" title="Colors">
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+      <option value="ocean">Ocean</option>
+      <option value="forest">Forest</option>
+      <option value="wine">Wine</option>
+      <option value="sepia">Sepia</option>
+    </select>
   </footer>
   <script type="module" src="js/app.js"></script>
 </body>

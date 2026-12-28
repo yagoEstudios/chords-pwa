@@ -81,6 +81,21 @@ const HELD = {
   synth: [['triangle', 1, 1], ['sine', 2, 0.25]],
 };
 
+/** Click de metrónomo, como el de looper_app: un seno que se apaga en 12 ms; más agudo en el 1. */
+export function playClick(ctx, out, first, at) {
+  const key = first ? 'click1' : 'click';
+  if (!cache.has(key)) {
+    const rate = 44100, buf = ctx.createBuffer(1, Math.round(rate * 0.11), rate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++)
+      d[i] = Math.exp(-i / (0.012 * rate)) * Math.sin(TAU * (first ? 1760 : 1174.7) * i / rate);
+    cache.set(key, buf);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = cache.get(key);
+  src.connect(out);
+  src.start(at);
+}
+
 export function playChord(ctx, out, sound, notes, at, dur) {
   notes.forEach((midi, i) => {
     const env = ctx.createGain(), g = env.gain, end = at + dur;

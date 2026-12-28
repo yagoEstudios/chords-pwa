@@ -1,7 +1,7 @@
 // Con red: siempre la última versión (y se guarda). Sin red: la copia guardada.
 const CACHE = 'chords';
 const FILES = ['./', 'style.css', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/londrina.woff2', 'fonts/alegreya.woff2', 'fonts/courier.woff2',
+  'fonts/londrina.woff2', 'fonts/londrina-light.woff2', 'fonts/hand-pdf.z', 'fonts/alegreya.woff2', 'fonts/courier.woff2',
   'js/app.js', 'js/core.js', 'js/data.js', 'js/draw.js', 'js/player.js', 'js/sounds.js'];
 
 self.addEventListener('install', e => {
