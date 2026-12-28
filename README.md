@@ -6,6 +6,24 @@ Chord progression → PDF lead sheet, MIDI and playback. Installable web app (PW
 
 JavaScript port of [chords-pdf-midi](https://github.com/yagoEstudios/chords-pdf-midi); the `.txt` format is the same, plus endings.
 
+<img src="docs/desktop.png" alt="The app on a computer, playing Autumn Leaves" height="350"> <img src="docs/phone.png" alt="The app on a phone" height="350">
+
+## Example
+
+```
+tune="Fujita"
+artist="Lewis"
+key=C
+sig=4/4
+bpm=200
+
+= x2
+Cmaj7 Bm7b5_E7 Am7 Gm7_C7
+Fmaj7 Em7b5_A7 Dm7 Fm_F/G
+```
+
+![Rendered chart of the example](docs/fujita.png)
+
 ## Endings
 
 `= 1.`, `= 2.`… after a section are its endings. `xN` is the number of passes (default: one per ending).
