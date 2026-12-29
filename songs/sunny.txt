@@ -1,0 +1,11 @@
+tune="Sunny"
+artist="Bobby Hebb"
+key="Am"
+sig="4/4"
+bpm=124
+
+= Loop (16 compases)
+Am7 Gm7_C7 Fmaj7 Bm7b5_E7
+Am7 Gm7_C7 Fmaj7 Bm7b5_E7
+Am7 Gm7_C7 Fmaj7 Bb7
+Bm7b5 E7 Am7_F7 Bm7b5_E7
