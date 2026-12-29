@@ -1,0 +1,12 @@
+tune="Just the Two of Us"
+artist="Grover Washington Jr. & Bill Withers"
+key="Fm"
+sig="4/4"
+bpm=96
+
+= A
+Dbmaj7 C7 Fm7 Ebm7_Ab7
+Dbmaj7 C7 Fm7 Fm7
+
+= B
+Dbmaj7_C7 Bmaj7_Bb7 Amaj7_Ab7 Dbmaj7_Gb7
