@@ -1,0 +1,9 @@
+tune="Strasbourg St. Denis"
+artist="Roy Hargrove"
+key="Ab"
+sig="4/4"
+bpm=102
+
+= Loop
+Bbm7_Cm7 Dbmaj7 Bbm7_Cm7 Dbmaj7
+Bbm7_Cm7 Dbmaj7_Eb7 Abmaj7 F7
