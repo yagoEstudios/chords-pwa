@@ -96,7 +96,7 @@ function load(read) {
   try { setSongs(read()); } catch (e) { status(e.message, 'error'); }
 }
 
-/** Canciones de la carpeta songs/ (las que estén en songs/index.json). */
+/** Lista de songs/index.json (la escribe .githooks/pre-commit); cada canción se descarga al elegirla. */
 async function openLibrary() {
   $('library').showModal();
   try {
@@ -105,14 +105,18 @@ async function openLibrary() {
       if (!r.ok) throw new Error(f);
       return r;
     };
-    const names = await (await get('index.json')).json();
-    const list = await Promise.all(names.map(async f => (await get(f)).text()));
-    $('list').replaceChildren(...list.map(txt => {
-      const field = k => new RegExp(`^${k}\\s*=\\s*"?([^"\\r\\n]*)`, 'm').exec(txt)?.[1] ?? '';
+    const list = await (await get('index.json')).json();
+    $('list').replaceChildren(...list.map(s => {
       const b = document.createElement('button'), artist = document.createElement('small');
-      artist.textContent = field('artist');
-      b.append(field('tune') || 'Untitled', artist);
-      b.onclick = () => { $('library').close(); load(() => [{ txt }]); };
+      artist.textContent = s.artist;
+      b.append(s.title, artist);
+      b.onclick = async () => {
+        $('library').close();
+        try {
+          const txt = await (await get(encodeURIComponent(s.file))).text();
+          load(() => [{ txt }]);
+        } catch (e) { status(`Could not load the song (${e.message}).`, 'error'); }
+      };
       return b;
     }));
   } catch (e) { $('list').textContent = `Could not load the songs (${e.message}).`; }

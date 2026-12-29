@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
     await c.addAll([...FILES, 'songs/index.json']);
     const songs = await (await c.match('songs/index.json')).json();
-    await c.addAll(songs.map(s => 'songs/' + s));
+    await c.addAll(songs.map(s => 'songs/' + encodeURIComponent(s.file)));
   }));
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

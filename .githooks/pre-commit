@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// Escribe songs/index.json con las canciones que van en el commit. Activar: git config core.hooksPath .githooks
+const { execFileSync } = require('child_process'), { writeFileSync } = require('fs');
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+
+const songs = git('ls-files', '-z', 'songs/*.txt').split('\0').filter(Boolean).map(path => {
+  const txt = git('show', ':' + path);
+  const field = k => new RegExp(`^${k}\\s*=\\s*"?([^"\\r\\n]*)`, 'm').exec(txt)?.[1].trim() ?? '';
+  return { file: path.slice('songs/'.length), title: field('tune') || 'Untitled', artist: field('artist') };
+}).sort((a, b) => a.title.localeCompare(b.title));
+writeFileSync('songs/index.json', '[\n' + songs.map(s => '  ' + JSON.stringify(s)).join(',\n') + '\n]\n');
+git('add', 'songs/index.json');

@@ -43,7 +43,8 @@ An extra ending (`x2` with `= 3.`) is drawn but not played. A plain `=` line end
 
 ## Song library
 
-"Select song" lists the files in `songs/`. To add one, put its `.txt` there and its name in `songs/index.json`.
+"Select song" lists the files in `songs/`. To add one, put its `.txt` there and commit: a git hook
+updates `songs/index.json`. Enable the hook once per clone (needs Node): `git config core.hooksPath .githooks`.
 
 ## Run locally
 
