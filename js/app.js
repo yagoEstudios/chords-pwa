@@ -74,7 +74,7 @@ function source() {
 
 function update() {
   stop();
-  store.set('text', $('text').value);
+  if (!linked) store.set('text', $('text').value);
   try {
     tune = parseTxt(source());
     song = perform(tune);
@@ -87,7 +87,7 @@ function update() {
     status(e.message, 'error');
   }
   drawSheet();
-  for (const id of ['play', 'pdf', 'midi', 'txt', 'tempo', 'tap']) $(id).disabled = !tune;
+  for (const id of ['play', 'pdf', 'midi', 'txt', 'share', 'tempo', 'tap']) $(id).disabled = !tune;
 }
 
 function paint() {
@@ -112,19 +112,70 @@ function setSongs(list) {
 }
 
 function load(read) {
+  unlink();
   try { setSongs(read()); } catch (e) { status(e.message, 'error'); }
+}
+
+async function getSong(file) {
+  const r = await fetch('songs/' + encodeURIComponent(file));
+  if (!r.ok) throw new Error(file);
+  return r;
+}
+
+// Enlaces para compartir: #song=sunny si es de la lista y está tal cual; si no, #text= con la canción entera.
+// Lo que llega por un enlace no pisa lo que había guardado hasta que se edita.
+let linked = false, picked = {};
+function unlink() {
+  linked = false;
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+async function openLink() {
+  const [, kind, value] = /^#(song|text)=(.+)/.exec(location.hash) ?? [];
+  if (!kind) return;
+  try {
+    let txt;
+    if (kind === 'song') {
+      const file = decodeURIComponent(value) + '.txt';
+      txt = await (await getSong(file)).text();
+      picked = { file, txt };
+    } else txt = new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+    linked = true;
+    setSongs([{ txt }]);
+  } catch { status('This link does not work.', 'error'); }
+}
+function shareLink() {
+  const txt = source(), same = s => s.replace(/\r/g, '').trim();
+  const hash = picked.file && same(txt) === same(picked.txt)
+    ? 'song=' + encodeURIComponent(picked.file.replace(/\.txt$/, ''))
+    : 'text=' + btoa(Array.from(new TextEncoder().encode(txt), b => String.fromCharCode(b)).join(''))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return location.origin + location.pathname + '#' + hash;
+}
+async function share() {
+  const url = shareLink();
+  try {
+    if (small.matches && navigator.share) await navigator.share({ title: tune.title || 'Chords', url });
+    else {
+      await navigator.clipboard.writeText(url);
+      status('Link copied');
+    }
+  } catch (e) { if (e.name !== 'AbortError') prompt('Copy this link:', url); }
+}
+
+// sin mayúsculas ni acentos
+const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function search() {
+  const words = plain($('search').value).split(/\s+/);
+  for (const b of $('list').children) b.hidden = !words.every(w => plain(b.textContent).includes(w));
 }
 
 /** Lista de songs/index.json (la escribe .githooks/pre-commit); cada canción se descarga al elegirla. */
 async function openLibrary() {
+  $('search').value = '';
   $('library').showModal();
+  if (!small.matches) $('search').focus();                       // en el móvil taparía la lista con el teclado
   try {
-    const get = async f => {
-      const r = await fetch('songs/' + f);
-      if (!r.ok) throw new Error(f);
-      return r;
-    };
-    const list = await (await get('index.json')).json();
+    const list = await (await getSong('index.json')).json();
     $('list').replaceChildren(...list.map(s => {
       const b = document.createElement('button'), artist = document.createElement('small');
       artist.textContent = s.artist;
@@ -132,12 +183,14 @@ async function openLibrary() {
       b.onclick = async () => {
         $('library').close();
         try {
-          const txt = await (await get(encodeURIComponent(s.file))).text();
+          const txt = await (await getSong(s.file)).text();
+          picked = { file: s.file, txt };
           load(() => [{ txt }]);
         } catch (e) { status(`Could not load the song (${e.message}).`, 'error'); }
       };
       return b;
     }));
+    search();
   } catch (e) { $('list').textContent = `Could not load the songs (${e.message}).`; }
 }
 
@@ -182,7 +235,7 @@ function start(from = 0) {
   playButton(true);                                              // después: play() para lo anterior
 }
 
-$('text').addEventListener('input', paint);
+$('text').addEventListener('input', () => { unlink(); paint(); });
 $('text').addEventListener('scroll', () => { $('paint').scrollTop = $('text').scrollTop; });
 let timer;
 for (const id of ['text', 'trans', 'bpm']) $(id).addEventListener('input', () => {
@@ -224,7 +277,11 @@ $('file').addEventListener('change', e => { openFile(e.target.files[0]); e.targe
 for (const b of document.querySelectorAll('.pick')) b.addEventListener('click', openLibrary);
 $('closeLibrary').addEventListener('click', () => $('library').close());
 $('library').addEventListener('click', e => { if (e.target === $('library')) $('library').close(); });
-$('clear').addEventListener('click', () => { setSongs([]); setText(''); $('text').focus(); });
+$('search').addEventListener('input', search);
+$('search').addEventListener('keydown', e => { if (e.key === 'Enter') $('list').querySelector('button:not([hidden])')?.click(); });
+$('share').addEventListener('click', share);
+addEventListener('hashchange', openLink);
+$('clear').addEventListener('click', () => { unlink(); setSongs([]); setText(''); $('text').focus(); });
 $('songs').addEventListener('change', e => { setText(songs[e.target.value].txt); view('sheet'); });
 $('expand').addEventListener('click', () => {
   const on = !document.body.classList.contains('wide');
@@ -339,4 +396,5 @@ playButton(false);
 $('text').value = store.get('text') || DEMO;
 paint();
 update();
+openLink();
 navigator.serviceWorker?.register('sw.js');
