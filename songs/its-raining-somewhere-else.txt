@@ -1,0 +1,8 @@
+tune="It's Raining Somewhere Else"
+artist="Toby Fox"
+key="Cm"
+sig="4/4"
+bpm=128
+
+= A x8
+Cm7 Gm7 Bbm7 Fm7
