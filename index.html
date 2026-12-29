@@ -31,11 +31,19 @@
         <button id="clear">Clear</button>
         <select id="songs" aria-label="Song" hidden></select>
       </div>
-      <label for="text">Chords, or paste a Real link</label>
-      <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="tools">
+        <label for="text">Chords, or paste a Real link</label>
+        <button id="smaller" aria-label="Smaller text" title="Smaller text">A−</button>
+        <button id="bigger" aria-label="Bigger text" title="Bigger text">A+</button>
+        <button id="expand"></button>
+      </div>
+      <div class="code">
+        <pre id="paint" aria-hidden="true"></pre>
+        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
       <div class="row fields">
         <div><label for="trans">Transpose to</label><input id="trans" placeholder="Gm, +3, deg…" autocapitalize="off" autocomplete="off"></div>
-        <div><label for="bpm">BPM</label><input id="bpm" placeholder="120" inputmode="numeric" autocomplete="off"></div>
+        <div class="tempo"><label for="bpm">BPM</label><input type="range" id="tempo" min="40" max="300" aria-label="BPM slider"><input id="bpm" placeholder="120" inputmode="numeric" autocomplete="off"><button id="tap" title="Tap the beat to set the BPM">Tap</button></div>
       </div>
       <p id="status" class="status" role="status"></p>
       <div class="row downloads">

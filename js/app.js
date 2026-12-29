@@ -1,5 +1,6 @@
 import { parseTxt, injectField, perform, toMidi, outName, findIreal, parseIreal, parseMusicXml } from './core.js';
 import { toPdf, toSvgs, glyphSvg } from './draw.js';
+import { highlight } from './highlight.js';
 import { play, stop, isPlaying, setClick } from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -28,6 +29,7 @@ function status(msg = '', kind = '') {
 
 /** En pantallas pequeñas se ve una cosa cada vez: 'sheet' o 'edit'. */
 function view(name) {
+  if (name === 'sheet') expand(false);
   document.body.dataset.view = name;
   for (const b of $('tabs').querySelectorAll('button[value]')) b.setAttribute('aria-pressed', b.value === name);
 }
@@ -40,6 +42,16 @@ const drawSheet = () => {
   $('sheet').innerHTML = tune ? toSvgs(tune, { width: drawnWidth, height: innerHeight - 150, hand: $('hand').checked }).join('')
     : '<p class="empty">Your chart will appear here.</p>';
 };
+
+/** Editor a toda la ventana, solo con el texto. */
+function expand(on) {
+  document.body.classList.toggle('wide', on);
+  const b = $('expand');
+  b.title = on ? 'Shrink editor (Esc)' : 'Expand editor';
+  b.setAttribute('aria-label', on ? 'Shrink editor' : 'Expand editor');
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${
+    on ? 'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7' : 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'}"/></svg>`;
+}
 
 function playButton(playing) {
   $('play').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${
@@ -66,6 +78,7 @@ function update() {
   try {
     tune = parseTxt(source());
     song = perform(tune);
+    $('tempo').value = $('bpm').placeholder = song.bpm;
     const warn = [...song.warnings];
     if (tune.failed) warn.unshift('Could not transpose: the song has no key');
     status(warn.join(' · '), 'warn');
@@ -74,11 +87,17 @@ function update() {
     status(e.message, 'error');
   }
   drawSheet();
-  for (const id of ['play', 'pdf', 'midi', 'txt']) $(id).disabled = !tune;
+  for (const id of ['play', 'pdf', 'midi', 'txt', 'tempo', 'tap']) $(id).disabled = !tune;
+}
+
+function paint() {
+  $('paint').innerHTML = highlight($('text').value);
+  $('paint').scrollTop = $('text').scrollTop;
 }
 
 function setText(txt) {
   $('text').value = txt;
+  paint();
   $('trans').value = $('bpm').value = '';
   update();
 }
@@ -163,6 +182,8 @@ function start(from = 0) {
   playButton(true);                                              // después: play() para lo anterior
 }
 
+$('text').addEventListener('input', paint);
+$('text').addEventListener('scroll', () => { $('paint').scrollTop = $('text').scrollTop; });
 let timer;
 for (const id of ['text', 'trans', 'bpm']) $(id).addEventListener('input', () => {
   clearTimeout(timer);
@@ -170,6 +191,28 @@ for (const id of ['text', 'trans', 'bpm']) $(id).addEventListener('input', () =>
   if (link) { load(() => parseIreal(link)); return; }
   timer = setTimeout(update, 150);
 });
+// el slider cambia el número al arrastrar y la canción al soltar, sin cortarla si está sonando
+$('tempo').addEventListener('input', () => { $('bpm').value = $('tempo').value; });
+$('tempo').addEventListener('change', applyTempo);
+function applyTempo() {
+  const playing = isPlaying(), shown = document.body.dataset.view;
+  update();
+  if (playing) { start(bar); view(shown); }
+}
+// tap: media de los últimos 8 intervalos; tras 2 s sin tocar se empieza de nuevo
+let taps = [];
+function tap(e) {
+  if (e.timeStamp - taps.at(-1) > 2000) taps = [];
+  taps = [...taps, e.timeStamp].slice(-9);
+  if (taps.length < 2) return;
+  const bpm = Math.round(60000 * (taps.length - 1) / (taps.at(-1) - taps[0]));
+  $('bpm').value = $('tempo').value = Math.min(300, Math.max(40, bpm));
+  clearTimeout(timer);
+  if (isPlaying()) timer = setTimeout(applyTempo, 1000);         // sonando, al terminar de tocar
+  else update();
+}
+$('tap').addEventListener('pointerdown', tap);                   // al pulsar, no al soltar: más exacto
+$('tap').addEventListener('click', e => { if (!e.detail) tap(e); });     // teclado
 // pegar un enlace sustituye todo el texto, esté donde esté el cursor
 $('text').addEventListener('paste', e => {
   const link = findIreal(e.clipboardData.getData('text'));
@@ -183,6 +226,25 @@ $('closeLibrary').addEventListener('click', () => $('library').close());
 $('library').addEventListener('click', e => { if (e.target === $('library')) $('library').close(); });
 $('clear').addEventListener('click', () => { setSongs([]); setText(''); $('text').focus(); });
 $('songs').addEventListener('change', e => { setText(songs[e.target.value].txt); view('sheet'); });
+$('expand').addEventListener('click', () => {
+  const on = !document.body.classList.contains('wide');
+  if (on && small.matches) stop();                               // ahí se esconde el botón de parar
+  expand(on);
+  if (on) $('text').focus();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('library').open) expand(false); });
+let font = 16;
+function setFont(px) {
+  const min = small.matches ? 16 : 12;                           // con menos de 16, iOS hace zoom al escribir
+  font = Math.min(40, Math.max(min, px));
+  $('text').parentElement.style.setProperty('--font', font + 'px');
+  $('smaller').disabled = font <= min;
+  $('bigger').disabled = font >= 40;
+  store.set('font', font);
+}
+setFont(parseInt(store.get('font')) || 16);
+$('smaller').addEventListener('click', () => setFont(font - 2));
+$('bigger').addEventListener('click', () => setFont(font + 2));
 $('tabs').addEventListener('click', e => { if (e.target.matches('button[value]')) view(e.target.value); });
 addEventListener('resize', () => {                               // girar el móvil, no abrir el teclado
   if (sheetWidth() !== drawnWidth) { stop(); drawSheet(); }
@@ -218,9 +280,11 @@ function setTheme(name) {
 }
 // letra y colores van en la barra de abajo; en el móvil no caben: los colores suben junto a las
 // pestañas y la letra, que ahí solo cambia el PDF, se queda al lado de su botón
+// (y el tempo, al revés: en el móvil va con el editor)
 function placeLooks() {
-  if (small.matches) { $('pdf').before($('letters')); $('tabs').append($('theme')); }
-  else $('player').append($('letters'), $('theme'));
+  const tempo = $('tempo').parentElement;
+  if (small.matches) { $('pdf').before($('letters')); $('tabs').append($('theme')); document.querySelector('.fields').append(tempo); }
+  else { $('player').append($('letters'), $('theme')); $('pos').before(tempo); }
 }
 placeLooks();
 small.addEventListener('change', placeLooks);
@@ -273,5 +337,6 @@ $('logo').innerHTML = ['ii', 'V', 'I'].map(glyphSvg).join('');
 view('sheet');
 playButton(false);
 $('text').value = store.get('text') || DEMO;
+paint();
 update();
 navigator.serviceWorker?.register('sw.js');
