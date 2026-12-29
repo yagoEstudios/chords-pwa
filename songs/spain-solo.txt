@@ -1,0 +1,10 @@
+tune="Spain_solo"
+artist="Chick Corea"
+key="Bm"
+sig="4/4"
+bpm=137
+
+= Adlib (Solo) x4
+Gmaj7 Gmaj7 F#7 F#7
+Em7 A7 Dmaj7 Gmaj7
+C#7 F#7 Bm B7
