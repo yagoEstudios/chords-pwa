@@ -5,7 +5,7 @@ sig="4/4"
 bpm=124
 
 = Loop x4
-Cm7 Cm7 Fm9 Fm9
-Cm7 Cm7 Fm9 Fm9
-Cm7 Cm7 Abmaj7 G7b9
-Abmaj7 G7 Cm7 Fm7_G7
+Cm7 Fm7 Cm7 Cm7
+Fm7 Fm7 Cm7 Cm7
+Abmaj7 Gm7 Abmaj7 G7b9
+Cm7 Fm7 Cm7 Ab_Gm_Fm_Ab/B
