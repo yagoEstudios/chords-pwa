@@ -1,0 +1,9 @@
+tune="Great Fairy Fountain"
+artist="Koji Kondo"
+key=F
+sig=4/4
+bpm=120
+
+= A x2
+Bbmaj7 F/A C7/G Fmaj7
+Bbmaj7 Adim7_D7b9 Gm C7
