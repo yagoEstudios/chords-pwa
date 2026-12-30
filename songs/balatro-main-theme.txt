@@ -1,0 +1,17 @@
+tune="Balatro Main Theme"
+artist="LouisF"
+key=Em
+sig=7/4
+bpm=108
+
+= A x2
+Em7 Am7 F#m7b5 B7
+Em7 Am7 F#m7b5 B7
+
+= B x2
+Cmaj7 Bm7 Em7 %
+Cmaj7 Bm7 Am7 B7
+
+= C x2
+Am7 D7 Gmaj7 Cmaj7
+F#m7b5 B7 Em7 %
